@@ -6,10 +6,10 @@ Validation schema:
 
 - `eicu_sofa_calc_validation_20260616`
 
-Reference artifact views:
+Reference artifact tables:
 
-- `eicuii.eicu_sofa1_hourly_current`
-- `eicuii.eicu_sofa1_first_day_current`
+- `eicuii.eicu_sofa1_hourly_v20260615_triversion`
+- `eicuii.eicu_sofa1_first_day_v20260615_triversion`
 
 Artifact version:
 
@@ -67,7 +67,7 @@ Evidence:
 
 - hourly rows: 4,117,353 target vs 4,117,353 reference.
 - first-day rows: 200,859 target vs 200,859 reference.
-- column order/count matches: 84 hourly columns and 91 first-day columns.
+- column order/count matches the versioned artifact tables: 84 hourly columns and 91 first-day columns.
 - keys match exactly.
 - all score-contract columns match within tolerance.
 
@@ -133,4 +133,4 @@ Result:
 | `any_sofa_vaso` | 20 |
 | `vaso_dose_unknown_any` | 8 |
 
-This means the legacy raw vaso provenance columns are not strictly reproducible even by re-running the original input SQL, because same-offset infusion events were ordered implicitly. The release package therefore validates the reproducible scientific contract: rolling organ components, tri-version SOFA totals, policy fields, keys, and row counts.
+This means the legacy raw vaso provenance columns are not strictly reproducible even by re-running the original input SQL, because same-offset infusion events were ordered implicitly. The release package therefore validates the reproducible scientific contract against the versioned artifact tables: rolling organ components, tri-version SOFA totals, policy fields, keys, and row counts.

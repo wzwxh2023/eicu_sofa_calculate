@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Validate reproduced eICU SOFA-1 SQL tables against current project DB views.
+"""Validate reproduced eICU SOFA-1 SQL tables against project artifact tables.
 
 This is a release gate for the SQL package. It compares the target schema built
-by `sql/run_all.sql` against the benchmark project's current PostgreSQL artifact
-views, without reading patient-level CSV files.
+by `sql/run_all.sql` against the benchmark project's versioned PostgreSQL
+artifact tables, without reading patient-level CSV files.
 """
 from __future__ import annotations
 
@@ -224,8 +224,8 @@ def validate_table(
 def main() -> int:
     args = parse_args()
     specs = [
-        TableSpec("hourly", ("patientunitstayid", "hr"), "sofa1_hourly", "eicu_sofa1_hourly_current"),
-        TableSpec("first_day", ("patientunitstayid",), "sofa1_first_day", "eicu_sofa1_first_day_current"),
+        TableSpec("hourly", ("patientunitstayid", "hr"), "sofa1_hourly", "eicu_sofa1_hourly_v20260615_triversion"),
+        TableSpec("first_day", ("patientunitstayid",), "sofa1_first_day", "eicu_sofa1_first_day_v20260615_triversion"),
     ]
     with psycopg2.connect(host=args.host, port=args.port, dbname=args.dbname, user=args.user) as conn:
         all_ok = True

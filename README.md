@@ -1,7 +1,9 @@
 # eICU SOFA-1 tri-version calculation
 
 This package recomputes eICU SOFA-1 directly from source eICU PostgreSQL tables.
-It is designed to reproduce the benchmark artifact version `20260615_sofa1_triversion_v1`.
+The hourly artifact remains aligned with the benchmark version `20260615_sofa1_triversion_v1`.
+The first-day artifact was corrected on 2026-06-20 to represent the first-day interval as
+`SUM(max first-day organ scores)`, not the prior `hr=23/latest` snapshot.
 
 ## Policy contract
 
@@ -69,7 +71,7 @@ psql "host=YOUR_HOST port=5432 dbname=eicu user=YOUR_USER" \
   -v source_schema=eicuii \
   -v target_schema=eicu_sofa \
   -v max_hour=23 \
-  -v artifact_version=20260615_sofa1_triversion_v1 \
+  -v artifact_version=20260620_sofa1_first_day_organmax_v1 \
   -f sql/run_all.sql
 ```
 
@@ -79,9 +81,11 @@ Then check the assertion:
 SELECT eicu_sofa.assert_latest_eicu_sofa1();
 ```
 
-## Local release validation used by the benchmark project
+## Historical release validation
 
-The benchmark project validates this SQL package against its current PostgreSQL artifact views. The default validator checks the SOFA score contract: keys, row counts, rolling components, totals, and policy columns. Use `--strict-all-columns` to additionally audit raw/provenance columns.
+The historical benchmark project validated the previous SQL package against its versioned PostgreSQL artifact tables, not the slim production current views. After the 2026-06-20 first-day definition fix, exact first-day value matching against `eicuii.eicu_sofa1_first_day_v20260615_triversion` is no longer expected, because that artifact used the old snapshot first-day policy.
+
+Use the validator below only for hourly reproduction or for historical snapshot-package audits. Corrected first-day validation should instead check row/key counts, first-day component maxima, totals equal component sums, score ranges, and corrected-minus-snapshot deltas.
 
 ```bash
 python scripts/validate_against_current_db.py \
@@ -102,7 +106,7 @@ python scripts/validate_against_current_db.py \
   --strict-all-columns
 ```
 
-Expected benchmark artifact row counts:
+Expected corrected artifact row counts:
 
 - `sofa1_first_day`: 200,859 rows
 - `sofa1_hourly`: 4,117,353 rows
@@ -112,9 +116,10 @@ Expected benchmark artifact row counts:
 - Urine output is built from urine-specific `intakeoutput.cellValueNumeric`, not cumulative `outputTotal`.
 - Respiratory score uses PaO2/FiO2 only; no SpO2/FiO2 fallback is used in the main score.
 - PaO2/FiO2 source order is same-offset ABG lab PF first, then PaO2 plus respiratorycharting FiO2 within +/-120 minutes.
-- First-day output prefers the `hr = 23` snapshot; if an ICU stay is shorter than 24h, it uses the latest available hour.
-- Same-offset vaso infusion events are ordered by source heap order (`ctid`) to reproduce the benchmark artifact generated from PostgreSQL. `ctid` ordering is deterministic only on the original loaded heap; `VACUUM FULL`, `pg_dump`/`pg_restore`, or `CREATE TABLE AS` may change a very small number of raw vaso provenance rows. The validated release contract is the SOFA rolling components and tri-version totals, which matched the benchmark artifact exactly.
-- CNS day-level fallback from `apachepredvar` is applied only at first-day snapshot derivation, matching the benchmark artifact.
+- First-day output is derived from the hourly table as `SUM(max first-day organ scores)`. The `hr = 23` or latest-available snapshot is retained only as explicit snapshot audit totals.
+- In the benchmark production database, `eicuii.eicu_sofa1_*_current` are slim analysis-facing views. Do not treat those views as updated until the corrected first-day artifact is explicitly rebuilt and promoted.
+- Same-offset vaso infusion events are ordered by source heap order (`ctid`) to reproduce hourly benchmark behavior. `ctid` ordering is deterministic only on the original loaded heap; `VACUUM FULL`, `pg_dump`/`pg_restore`, or `CREATE TABLE AS` may change a very small number of raw vaso provenance rows.
+- CNS day-level fallback from `apachepredvar` is applied only when the first-day hourly CNS component is missing. It is not used to fill the hourly trajectory.
 
 ## License
 
